@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Watch Bridge</title>
+<style>
+  :root {
+    --bg: #0b0d17;
+    --surface: #141827;
+    --surface-2: #1b2033;
+    --border: #262d45;
+    --text: #f2f5fb;
+    --muted: #8d98b3;
+    --dim: #5f6b86;
+    --blue: #8ab4f8;
+    --purple: #c58af9;
+    --pink: #f28b82;
+    --green: #5ce1b9;
+    --amber: #ffc46b;
+    --red: #ff7a8c;
+    --grad: linear-gradient(120deg, #8ab4f8 0%, #c58af9 52%, #f28b82 100%);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px; line-height: 1.45;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 420px at 15% -10%, rgba(138, 180, 248, 0.16), transparent 60%),
+      radial-gradient(800px 420px at 95% 0%, rgba(197, 138, 249, 0.13), transparent 60%),
+      var(--bg);
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 22px 18px 0; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 13px; background: var(--grad);
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    box-shadow: 0 6px 20px rgba(138, 180, 248, 0.25);
+  }
+  .logo svg { width: 24px; height: 24px; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 1px; }
+  .conn { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .dot.ok { background: var(--green); box-shadow: 0 0 0 4px rgba(92, 225, 185, 0.14); }
+  .dot.err { background: var(--red); }
+  nav.tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    background: rgba(20, 24, 39, 0.85); border: 1px solid var(--border);
+    padding: 5px; border-radius: 16px; margin-bottom: 18px; position: sticky; top: 10px; z-index: 20;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  nav.tabs button {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 14px; font-weight: 600; padding: 9px 4px; border-radius: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  nav.tabs button .count {
+    font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.07); color: var(--muted);
+  }
+  nav.tabs button.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  nav.tabs button.active .count { background: rgba(138, 180, 248, 0.18); color: var(--blue); }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fade 0.18s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .card {
+    background: rgba(20, 24, 39, 0.92); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px; margin-bottom: 14px;
+  }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .hint b { color: var(--text); font-weight: 600; }
+  label.field { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  input[type=text], input[type=url], input[type=password], textarea {
+    width: 100%; background: #0e1220; color: var(--text); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 13px; font: inherit; font-size: 16px; outline: none;
+  }
+  input:focus, textarea:focus { border-color: rgba(138, 180, 248, 0.7); box-shadow: 0 0 0 3px rgba(138, 180, 248, 0.12); }
+  textarea { min-height: 170px; resize: vertical; line-height: 1.5; }
+  .row { display: flex; gap: 10px; align-items: stretch; }
+  .row > input { flex: 1; min-width: 0; }
+  .btn {
+    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 15px;
+    padding: 12px 18px; border-radius: 12px; background: var(--grad); color: #0b1020;
+    white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn.ghost { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .btn.small { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+  .btn.danger { background: rgba(255, 122, 140, 0.12); color: var(--red); box-shadow: inset 0 0 0 1px rgba(255, 122, 140, 0.3); }
+  .status { font-size: 13px; margin-top: 10px; min-height: 18px; color: var(--muted); }
+  .status.err { color: var(--red); }
+  .status.ok { color: var(--green); }
+  .list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .item {
+    background: rgba(20, 24, 39, 0.92); border: 1px solid var(--border); border-radius: 16px;
+    padding: 13px 14px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .item .grow { flex: 1; min-width: 0; }
+  .item .title { font-weight: 650; font-size: 15.5px; word-break: break-word; }
+  .item .meta { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .item .preview { color: var(--dim); font-size: 13px; margin-top: 5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .iconbtn {
+    appearance: none; border: 0; background: transparent; color: var(--dim); cursor: pointer;
+    width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  .iconbtn:hover { background: rgba(255, 122, 140, 0.12); color: var(--red); }
+  .iconbtn svg { width: 18px; height: 18px; }
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 26px 12px 8px; }
+  .empty .big { font-size: 15px; color: var(--text); font-weight: 600; margin-bottom: 4px; }
+  .upload {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    border: 1.5px dashed rgba(138, 180, 248, 0.45); border-radius: 16px; padding: 20px 14px;
+    color: var(--text); font-weight: 650; cursor: pointer; background: rgba(138, 180, 248, 0.06);
+  }
+  .upload svg { width: 22px; height: 22px; }
+  .upload input { display: none; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .thumb { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #0e1220; aspect-ratio: 336 / 384; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .cap {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 6px;
+    background: linear-gradient(transparent, rgba(5, 7, 14, 0.9)); font-size: 11.5px; color: #e8edf8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .thumb .del {
+    position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 9px;
+    background: rgba(8, 10, 18, 0.72); color: #fff; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .thumb .del svg { width: 15px; height: 15px; }
+  .setup-line { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  code.val { background: #0e1220; border: 1px solid var(--border); padding: 6px 9px; border-radius: 9px; word-break: break-all; color: #cfe0ff; }
+  ol.steps { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  ol.steps li { margin-bottom: 6px; }
+  ol.steps b { color: var(--text); }
+  .warn { background: rgba(255, 196, 107, 0.08); border: 1px solid rgba(255, 196, 107, 0.25); color: #f4d5a2; font-size: 13px; border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: #202741; color: var(--text); border: 1px solid var(--border); padding: 10px 16px; border-radius: 99px;
+    font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 50; max-width: 88vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .token-gate { display: none; }
+  .token-gate.show { display: block; }
+  .spin { width: 15px; height: 15px; border: 2px solid rgba(11, 16, 32, 0.3); border-top-color: #0b1020; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6l2.2 6.2 6.2 2.2-6.2 2.2L12 19.4l-2.2-6.2L3.6 11l6.2-2.2L12 2.6z" fill="#0b1020"/><circle cx="18.6" cy="5.2" r="1.5" fill="#0b1020"/></svg>
+    </div>
+    <div>
+      <h1>Watch Bridge</h1>
+      <div class="sub">Photos · documents · Gemini chats for your watch</div>
+    </div>
+    <div class="conn"><span class="dot" id="connDot"></span><span id="connText">…</span></div>
+  </header>
+
+  <section class="card upload-card">
+    <p class="hint" style="margin-bottom:10px">Pick files from your phone — <b>PDF, DOCX, TXT/MD, PNG or JPG</b>. PDFs and Word documents become text pages on the watch; images are cropped to <b>336 × 384</b> for the photo viewer.</p>
+    <label class="upload" for="fileInput">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span id="filePickLabel">Choose files</span>
+      <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md,.markdown,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
+    </label>
+    <div class="status" id="fileStatus"></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="docs" class="active">Docs <span class="count" id="cDocs">0</span></button>
+    <button data-tab="photos">Photos <span class="count" id="cPhotos">0</span></button>
+    <button data-tab="chats">Chats <span class="count" id="cChats">0</span></button>
+    <button data-tab="setup">Setup</button>
+  </nav>
+
+  <!-- Token gate -->
+  <section class="card token-gate" id="tokenGate">
+    <label class="field" for="gateToken">Bridge token</label>
+    <p class="hint">Enter the token printed by the bridge in your terminal (also shown on the <b>Setup</b> tab). It is stored only in this browser.</p>
+    <div class="row">
+      <input type="password" id="gateToken" placeholder="e.g. 3f9a1c0b…" autocomplete="off">
+      <button class="btn" id="gateSave">Connect</button>
+    </div>
+    <div class="status err" id="gateStatus"></div>
+  </section>
+
+  <!-- Chats -->
+  <section class="panel" id="panel-chats">
+    <div class="card">
+      <p class="hint">In the <b>Gemini</b> app: open a chat → <b>Share</b> → <b>Copy public link</b>. Paste it here and the bridge saves a snapshot your watch can read. No API key, read-only.</p>
+      <label class="field" for="chatUrl">Gemini share link</label>
+      <div class="row">
+        <input type="url" id="chatUrl" placeholder="https://gemini.google.com/share/…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn" id="chatAdd">Add</button>
+      </div>
+      <div class="status" id="chatStatus"></div>
+      <div class="warn">A Gemini share link is public: anyone who has it can read the chat. The bridge only keeps a local copy on this server. You can delete public links at gemini.google.com/sharing.</div>
+    </div>
+    <div class="list" id="chatList"></div>
+  </section>
+
+  <!-- Photos -->
+  <section class="panel" id="panel-photos">
+    <div class="card">
+      <p class="hint">Pick photos from your phone. Each one is cropped and resized to the watch screen (<b>336 × 384</b>) before upload — small and fast to sync.</p>
+      <label class="upload" for="photoInput">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 15.5l-5-5-7.5 7.5"/></svg>
+        <span id="photoPickLabel">Add photos</span>
+        <input type="file" id="photoInput" accept="image/*" multiple>
+      </label>
+      <div class="status" id="photoStatus"></div>
+    </div>
+    <div class="grid" id="photoGrid"></div>
+  </section>
+
+  <!-- Docs -->
+  <section class="panel active" id="panel-docs">
+    <div class="card">
+      <p class="hint">Paste or load a plain-text document. The watch shows it as clean, paginated pages.</p>
+      <label class="field" for="docTitle">Title</label>
+      <input type="text" id="docTitle" placeholder="e.g. Packing list" autocomplete="off" maxlength="80">
+      <label class="field" for="docText" style="margin-top:12px">Text</label>
+      <textarea id="docText" placeholder="Paste text here…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <label class="btn ghost small" for="docFile" style="flex:0 0 auto">Load .txt / .md<input type="file" id="docFile" accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none"></label>
+        <button class="btn" id="docAdd" style="flex:1">Add document</button>
+      </div>
+      <div class="status" id="docStatus"></div>
+    </div>
+    <div class="list" id="docList"></div>
+  </section>
+
+  <!-- Setup -->
+  <section class="panel" id="panel-setup">
+    <div class="card">
+      <p class="hint">These are the two values to enter in the watch app settings on your phone: <b>Zepp app → Profile → your GTS 4 Mini → Apps / Mini Programs → Echo / Pocket → Settings</b>.</p>
+      <label class="field">Bridge URL</label>
+      <div class="setup-line"><code class="val" id="setupUrl"></code><button class="btn ghost small" id="copyUrl">Copy</button></div>
+      <label class="field" style="margin-top:14px">Bridge token</label>
+      <div class="setup-line"><code class="val" id="setupToken"></code><button class="btn ghost small" id="copyToken">Copy</button></div>
+      <div class="warn">The Zepp app side service may refuse plain <code>http://</code> URLs. If the watch says “Offline”, put the bridge behind HTTPS (Cloudflare Tunnel, Tailscale Funnel or a reverse proxy with a certificate) and use that <code>https://</code> URL.</div>
+    </div>
+    <div class="card">
+      <label class="field">How it works</label>
+      <ol class="steps">
+        <li>Keep this bridge running on a computer, Raspberry Pi or server reachable from your phone.</li>
+        <li>Add Gemini chats, photos and docs here in the phone browser.</li>
+        <li>Open <b>Echo</b> or <b>Pocket</b> on the watch — it syncs through the Zepp app on your phone over Bluetooth.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <label class="field">Server</label>
+      <div class="meta" id="setupCounts" style="color:var(--muted);font-size:14px"></div>
+      <div class="status" id="setupStatus"></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = {
+    token: '',
+    tab: 'chats',
+    chats: [],
+    photos: [],
+    docs: [],
+    busy: {}
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function relTime(ms) {
+    if (!ms) return '';
+    var d = Date.now() - ms;
+    if (d < 60e3) return 'just now';
+    if (d < 3600e3) return Math.floor(d / 60e3) + 'm ago';
+    if (d < 86400e3) return Math.floor(d / 3600e3) + 'h ago';
+    if (d < 7 * 86400e3) return Math.floor(d / 86400e3) + 'd ago';
+    try { return new Date(ms).toLocaleDateString(); } catch (e) { return ''; }
+  }
+
+  function fmtChars(n) {
+    if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k chars';
+    return n + ' chars';
+  }
+
+  // ------------------------------------------------------------ token setup
+
+  function loadToken() {
+    var q = '';
+    try { q = new URLSearchParams(location.search).get('t') || ''; } catch (e) { q = ''; }
+    if (q) {
+      state.token = q;
+      try { localStorage.setItem('watchBridgeToken', q); } catch (e) { /* ignore */ }
+    } else {
+      try { state.token = localStorage.getItem('watchBridgeToken') || ''; } catch (e) { state.token = ''; }
+    }
+    $('setupToken').textContent = state.token || '(not set)';
+    $('setupUrl').textContent = location.origin;
+    $('tokenGate').classList.toggle('show', !state.token);
+  }
+
+  function setConn(ok, text) {
+    $('connDot').className = 'dot ' + (ok ? 'ok' : (text === '…' ? '' : 'err'));
+    $('connText').textContent = text;
+  }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({}, opts.headers || {});
+    if (state.token) headers['x-bridge-token'] = state.token;
+    if (opts.json !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(opts.json);
+      opts.method = opts.method || 'POST';
+    }
+    delete opts.json;
+    opts.headers = headers;
+    opts.cache = 'no-store';
+    return fetch(path, opts).then(function (res) {
+      return res.json().catch(function () { return { ok: false, error: 'bad_response', message: 'Unexpected response from bridge.' }; });
+    }).then(function (data) {
+      if (data && data.error === 'unauthorized') {
+        $('tokenGate').classList.add('show');
+        setConn(false, 'Locked');
+      }
+      return data;
+    });
+  }
+
+  // ---------------------------------------------------------------- render
+
+  function renderCounts() {
+    $('cChats').textContent = state.chats.length;
+    $('cPhotos').textContent = state.photos.length;
+    $('cDocs').textContent = state.docs.length;
+    $('setupCounts').textContent = state.chats.length + ' chats · ' + state.photos.length + ' photos · ' + state.docs.length + ' documents';
+  }
+
+  function trashSvg() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.8h6V7M7 7l1 12.2h8L17 7M10 11v5M14 11v5"/></svg>';
+  }
+
+  function renderChats() {
+    var el = $('chatList');
+    if (!state.chats.length) {
+      el.innerHTML = '<div class="empty"><div class="big">No chats yet</div>Share a Gemini conversation and paste its link above.</div>';
+      return;
+    }
+    el.innerHTML = state.chats.map(function (c) {
+      return '<div class="item">' +
+        '<div class="grow">' +
+          '<div class="title">' + esc(c.title) + '</div>' +
+          '<div class="meta">' + c.turnCount + ' turn' + (c.turnCount === 1 ? '' : 's') + ' · ' + fmtChars(c.charCount || 0) + ' · ' + esc(relTime(c.updatedAt)) + '</div>' +
+          (c.preview ? '<div class="preview">' + esc(c.preview) + '</div>' : '') +
+        '</div>' +
+        '<button class="iconbtn" data-del-chat="' + esc(c.id) + '" aria-label="Delete chat">' + trashSvg() + '</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderPhotos() {
+    var el = $('photoGrid');
+    if (!state.photos.length) {
+      el.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="big">No photos yet</div>Add a few photos above and they will appear here.</div>';
+      return;
+    }
+    el.innerHTML = state.photos.map(function (p) {
+      var src = '/api/photos/' + encodeURIComponent(p.id) + '?token=' + encodeURIComponent(state.token);
+      return '<div class="thumb">' +
+        '<img src="' + src + '" alt="' + esc(p.title) + '" loading="lazy">' +
+        '<button class="del" data-del-photo="' + esc(p.id) + '" aria-label="Delete photo">' + trashSvg() + '</button>' +
+        '<div class="cap">' + esc(p.title) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderDocs() {
+    var el = $('docList');
+    if (!state.docs.length) {
+      el.innerHTML = '<div class="empty"><div class="big">No documents yet</div>Paste text above and add it to your watch library.</div>';
+      return;
+    }
+    el.innerHTML = state.docs.map(function (d) {
+      return '<div class="item">' +
+        '<div class="grow">' +
+          '<div class="title">' + esc(d.title) + '</div>' +
+          '<div class="meta">' + fmtChars(d.charCount) + ' · ' + esc(relTime(d.updatedAt)) + '</div>' +
+          (d.preview ? '<div class="preview">' + esc(d.preview) + '</div>' : '') +
+        '</div>' +
+        '<button class="iconbtn" data-del-doc="' + esc(d.id) + '" aria-label="Delete document">' + trashSvg() + '</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderAll() {
+    renderCounts();
+    renderChats();
+    renderPhotos();
+    renderDocs();
+  }
+
+  // ------------------------------------------------------------- data load
+
+  function refreshAll() {
+    if (!state.token) { setConn(false, 'Locked'); return Promise.resolve(); }
+    setConn(false, '…');
+    return Promise.all([
+      api('/api/chats').then(function (d) { if (d.ok) state.chats = d.chats || []; }),
+      api('/api/photos').then(function (d) { if (d.ok) state.photos = d.photos || []; }),
+      api('/api/docs').then(function (d) { if (d.ok) state.docs = d.docs || []; }),
+      api('/api/ping').then(function (d) {
+        if (d.ok) setConn(true, 'Connected');
+        else if (d.error === 'unauthorized') setConn(false, 'Locked');
+        else setConn(false, 'Error');
+      })
+    ]).then(function () {
+      renderAll();
+    }).catch(function () {
+      setConn(false, 'Offline');
+    });
+  }
+
+  // ------------------------------------------------------------------ tabs
+
+  function setTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('nav.tabs button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+    });
+    document.querySelectorAll('.panel').forEach(function (p) {
+      p.classList.toggle('active', p.id === 'panel-' + tab);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ----------------------------------------------------------------- chats
+
+  function addChat() {
+    var input = $('chatUrl');
+    var url = input.value.trim();
+    var status = $('chatStatus');
+    if (!url) { input.focus(); return; }
+    if (state.busy.chat) return;
+    state.busy.chat = true;
+    $('chatAdd').disabled = true;
+    $('chatAdd').innerHTML = '<span class="spin"></span>Fetching';
+    status.className = 'status';
+    status.textContent = 'Loading conversation from Gemini…';
+    api('/api/chats', { json: { url: url } }).then(function (d) {
+      if (d.ok) {
+        state.chats = d.chats || [];
+        input.value = '';
+        status.className = 'status ok';
+        status.textContent = d.updated ? 'Snapshot updated: ' + d.summary.title : 'Added: ' + d.summary.title;
+        toast(d.updated ? 'Chat updated' : 'Chat added');
+        renderAll();
+      } else {
+        status.className = 'status err';
+        status.textContent = d.message || 'Could not add this chat.';
+      }
+    }).catch(function () {
+      status.className = 'status err';
+      status.textContent = 'Bridge unreachable. Is the server still running?';
+    }).then(function () {
+      state.busy.chat = false;
+      $('chatAdd').disabled = false;
+      $('chatAdd').textContent = 'Add';
+    });
+  }
+
+  // ---------------------------------------------------------------- photos
+
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
+      img.src = url;
+    });
+  }
+
+  function cropToWatch(img) {
+    var W = 336, H = 384;
+    var canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    var sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+    var scale = Math.max(W / sw, H / sh);
+    var dw = sw * scale, dh = sh * scale;
+    var dx = (W - dw) / 2, dy = (H - dh) / 2;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, dx, dy, dw, dh);
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (blob) {
+        if (blob) resolve(blob); else reject(new Error('Could not encode image'));
+      }, 'image/jpeg', 0.86);
+    });
+  }
+
+  function uploadPhotos(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length || state.busy.photos) return;
+    state.busy.photos = true;
+    var status = $('photoStatus');
+    var input = $('photoInput');
+    input.value = '';
+    var added = 0, failed = 0;
+
+    function next(i) {
+      if (i >= list.length) {
+        state.busy.photos = false;
+        $('photoPickLabel').textContent = 'Add photos';
+        status.className = 'status ' + (failed ? 'err' : 'ok');
+        status.textContent = 'Added ' + added + ' photo' + (added === 1 ? '' : 's') + (failed ? ', ' + failed + ' failed' : '') + '. Open Pocket on the watch and sync.';
+        if (added) toast('Photos added');
+        return;
+      }
+      var file = list[i];
+      status.className = 'status';
+      status.textContent = 'Processing ' + (i + 1) + ' / ' + list.length + '…';
+      $('photoPickLabel').textContent = 'Processing ' + (i + 1) + '/' + list.length;
+      loadImage(file).then(function (img) {
+        return cropToWatch(img);
+      }).then(function (blob) {
+        var title = (file.name || 'Photo').replace(/\.[^.]+$/, '') || 'Photo';
+        return api('/api/photos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/jpeg', 'x-photo-title': encodeURIComponent(title) },
+          body: blob
+        });
+      }).then(function (d) {
+        if (d.ok) {
+          added++;
+          state.photos = d.photos || state.photos;
+          renderAll();
+        } else {
+          failed++;
+        }
+      }).catch(function () {
+        failed++;
+      }).then(function () {
+        next(i + 1);
+      });
+    }
+    next(0);
+  }
+
+  // ------------------------------------------------------------------ docs
+
+  function addDoc() {
+    var title = $('docTitle').value.trim();
+    var text = $('docText').value;
+    var status = $('docStatus');
+    if (!text.trim()) { status.className = 'status err'; status.textContent = 'Paste some text first.'; return; }
+    if (state.busy.doc) return;
+    state.busy.doc = true;
+    $('docAdd').disabled = true;
+    status.className = 'status';
+    status.textContent = 'Saving…';
+    api('/api/docs', { json: { title: title, text: text } }).then(function (d) {
+      if (d.ok) {
+        state.docs = d.docs || [];
+        $('docTitle').value = '';
+        $('docText').value = '';
+        status.className = 'status ok';
+        status.textContent = 'Added: ' + d.doc.title + ' (' + fmtChars(d.doc.charCount) + ')';
+        toast('Document added');
+        renderAll();
+      } else {
+        status.className = 'status err';
+        status.textContent = d.message || 'Could not save document.';
+      }
+    }).catch(function () {
+      status.className = 'status err';
+      status.textContent = 'Bridge unreachable.';
+    }).then(function () {
+      state.busy.doc = false;
+      $('docAdd').disabled = false;
+      $('docAdd').textContent = 'Add document';
+    });
+  }
+
+  // ------------------------------------------------------- unified uploader
+
+  var loadedScripts = {};
+
+  function loadScript(src) {
+    if (loadedScripts[src]) return loadedScripts[src];
+    loadedScripts[src] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () {
+        delete loadedScripts[src];
+        reject(new Error('converter script could not be loaded (needs internet)'));
+      };
+      document.head.appendChild(s);
+    });
+    return loadedScripts[src];
+  }
+
+  function baseName(name) {
+    return String(name || 'File').replace(/\.[^.]+$/, '').trim() || 'File';
+  }
+
+  function fileExt(name) {
+    var m = /\.([^.]+)$/.exec(String(name || '').toLowerCase());
+    return m ? m[1] : '';
+  }
+
+  function pdfItemsToText(items) {
+    var lines = [];
+    var cur = null;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || typeof it.str !== 'string') continue;
+      var x = it.transform ? it.transform[4] : 0;
+      var y = it.transform ? it.transform[5] : 0;
+      if (!cur || Math.abs(cur.y - y) > 3) {
+        cur = { y: y, parts: [] };
+        lines.push(cur);
+      }
+      cur.parts.push({ x: x, w: it.width || 0, s: it.str });
+    }
+    var out = [];
+    for (var li = 0; li < lines.length; li++) {
+      var parts = lines[li].parts.slice().sort(function (a, b) { return a.x - b.x; });
+      var line = '';
+      var lastEnd = null;
+      for (var pi = 0; pi < parts.length; pi++) {
+        var p = parts[pi];
+        if (lastEnd !== null && p.x - lastEnd > 1.5 && line && !/\s$/.test(line) && !/^\s/.test(p.s)) line += ' ';
+        line += p.s;
+        lastEnd = p.x + p.w;
+      }
+      line = line.replace(/\s+/g, ' ').trim();
+      if (line) out.push(line);
+    }
+    return out.join('\n');
+  }
+
+  async function extractPdfText(file) {
+    await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    var pdfjsLib = window.pdfjsLib;
+    if (!pdfjsLib) throw new Error('PDF converter unavailable');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    var data = await file.arrayBuffer();
+    var pdf = await pdfjsLib.getDocument({ data: data }).promise;
+    var pages = [];
+    for (var p = 1; p <= pdf.numPages; p++) {
+      var page = await pdf.getPage(p);
+      var content = await page.getTextContent();
+      pages.push(pdfItemsToText(content.items || []));
+    }
+    return pages.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  async function extractDocxText(file) {
+    await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js');
+    if (!window.mammoth) throw new Error('DOCX converter unavailable');
+    var arrayBuffer = await file.arrayBuffer();
+    var result = await window.mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+    return String((result && result.value) || '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function readTextFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('Could not read file')); };
+      reader.readAsText(file);
+    });
+  }
+
+  async function uploadFiles(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length || state.busy.files) return;
+    state.busy.files = true;
+    var input = $('fileInput');
+    input.value = '';
+    var status = $('fileStatus');
+    var label = $('filePickLabel');
+    var addedDocs = 0, addedPhotos = 0, problems = [];
+    for (var i = 0; i < list.length; i++) {
+      var file = list[i];
+      status.className = 'status';
+      status.textContent = 'Processing ' + (i + 1) + ' / ' + list.length + ': ' + file.name + '…';
+      label.textContent = 'Processing ' + (i + 1) + '/' + list.length;
+      try {
+        var ext = fileExt(file.name);
+        var type = String(file.type || '').toLowerCase();
+        var isImage = type.indexOf('image/') === 0 || ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'heic', 'heif'].indexOf(ext) >= 0;
+        if (isImage) {
+          var img = await loadImage(file);
+          var blob = await cropToWatch(img);
+          var pd = await api('/api/photos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/jpeg', 'x-photo-title': encodeURIComponent(baseName(file.name)) },
+            body: blob
+          });
+          if (pd && pd.ok) {
+            addedPhotos++;
+            state.photos = pd.photos || state.photos;
+            renderAll();
+          } else {
+            problems.push(file.name + ': ' + ((pd && pd.message) || 'upload failed'));
+          }
+          continue;
+        }
+        var text = '';
+        if (ext === 'pdf' || type === 'application/pdf') {
+          text = await extractPdfText(file);
+        } else if (ext === 'docx' || type.indexOf('wordprocessingml') >= 0) {
+          text = await extractDocxText(file);
+        } else if (ext === 'txt' || ext === 'md' || ext === 'markdown' || type.indexOf('text/') === 0) {
+          text = await readTextFile(file);
+        } else {
+          problems.push(file.name + ': unsupported file type (use PDF, DOCX, TXT, MD or an image)');
+          continue;
+        }
+        text = String(text || '').replace(/\r\n?/g, '\n').trim();
+        if (!text) {
+          problems.push(file.name + ': no readable text found' + (ext === 'pdf' ? ' (scanned PDF?)' : ''));
+          continue;
+        }
+        var truncated = false;
+        if (text.length > 200000) {
+          text = text.slice(0, 200000) + '\n…';
+          truncated = true;
+        }
+        var rd = await api('/api/docs', { json: { title: baseName(file.name), text: text } });
+        if (rd && rd.ok) {
+          addedDocs++;
+          state.docs = rd.docs || state.docs;
+          renderAll();
+          if (truncated) problems.push(file.name + ': shortened to 200,000 characters');
+        } else {
+          problems.push(file.name + ': ' + ((rd && rd.message) || 'upload failed'));
+        }
+      } catch (err) {
+        problems.push(file.name + ': ' + (err && err.message ? err.message : 'failed'));
+      }
+    }
+    state.busy.files = false;
+    label.textContent = 'Choose files';
+    var parts = [];
+    if (addedDocs) parts.push(addedDocs + ' document' + (addedDocs === 1 ? '' : 's'));
+    if (addedPhotos) parts.push(addedPhotos + ' photo' + (addedPhotos === 1 ? '' : 's'));
+    if (parts.length) {
+      status.className = 'status ' + (problems.length ? 'err' : 'ok');
+      status.textContent = 'Added ' + parts.join(' + ') + '. Open Pocket on the watch and tap refresh.' + (problems.length ? ' Notes: ' + problems.join('; ') : '');
+      toast('Added to the watch library');
+      if (addedDocs && !addedPhotos) setTab('docs');
+      else if (addedPhotos && !addedDocs) setTab('photos');
+      refreshAll();
+    } else {
+      status.className = 'status err';
+      status.textContent = 'Nothing was added. ' + (problems.join('; ') || 'Try another file.');
+    }
+  }
+
+  // ------------------------------------------------------------- listeners
+
+  document.querySelectorAll('nav.tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
+  });
+
+  $('gateSave').addEventListener('click', function () {
+    var t = $('gateToken').value.trim();
+    if (!t) { $('gateStatus').textContent = 'Enter the token from the bridge terminal.'; return; }
+    state.token = t;
+    try { localStorage.setItem('watchBridgeToken', t); } catch (e) { /* ignore */ }
+    $('setupToken').textContent = t;
+    $('tokenGate').classList.remove('show');
+    $('gateStatus').textContent = '';
+    refreshAll();
+  });
+  $('gateToken').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('gateSave').click(); });
+
+  $('chatAdd').addEventListener('click', addChat);
+  $('chatUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') addChat(); });
+  $('chatList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-del-chat]');
+    if (!btn) return;
+    if (!confirm('Delete this chat from the bridge? The public Gemini link is not affected.')) return;
+    api('/api/chats/' + encodeURIComponent(btn.getAttribute('data-del-chat')), { method: 'DELETE' }).then(function (d) {
+      if (d.ok) { state.chats = d.chats || []; renderAll(); toast('Chat deleted'); }
+    });
+  });
+
+  $('fileInput').addEventListener('change', function (e) { uploadFiles(e.target.files); });
+  $('photoInput').addEventListener('change', function (e) { uploadPhotos(e.target.files); });
+  $('photoGrid').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-del-photo]');
+    if (!btn) return;
+    if (!confirm('Delete this photo from the bridge?')) return;
+    api('/api/photos/' + encodeURIComponent(btn.getAttribute('data-del-photo')), { method: 'DELETE' }).then(function (d) {
+      if (d.ok) { state.photos = d.photos || []; renderAll(); toast('Photo deleted'); }
+    });
+  });
+
+  $('docAdd').addEventListener('click', addDoc);
+  $('docFile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      $('docText').value = String(reader.result || '');
+      if (!$('docTitle').value.trim()) $('docTitle').value = (f.name || '').replace(/\.[^.]+$/, '');
+      $('docStatus').className = 'status';
+      $('docStatus').textContent = 'Loaded ' + f.name + ' — review it, then tap Add document.';
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+  $('docList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-del-doc]');
+    if (!btn) return;
+    if (!confirm('Delete this document from the bridge?')) return;
+    api('/api/docs/' + encodeURIComponent(btn.getAttribute('data-del-doc')), { method: 'DELETE' }).then(function (d) {
+      if (d.ok) { state.docs = d.docs || []; renderAll(); toast('Document deleted'); }
+    });
+  });
+
+  function copyText(text, label) {
+    if (!text) return;
+    var done = function () { toast(label + ' copied'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text); done();
+    }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+  $('copyUrl').addEventListener('click', function () { copyText(location.origin, 'URL'); });
+  $('copyToken').addEventListener('click', function () { copyText(state.token, 'Token'); });
+
+  loadToken();
+  refreshAll();
+  setInterval(function () { if (!document.hidden && state.token) refreshAll(); }, 15000);
+})();
+</script>
+</body>
+</html>
